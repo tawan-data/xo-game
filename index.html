@@ -9,295 +9,71 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   :root {
-    --x: #D85A30;
-    --o: #2563EB;
-    --bg: #0f0f0f;
-    --surface: #1a1a1a;
-    --surface2: #242424;
-    --border: rgba(255,255,255,0.08);
-    --border2: rgba(255,255,255,0.15);
-    --text: #f0f0f0;
-    --muted: #888;
-    --radius: 12px;
+    --x: #D85A30; --o: #2563EB;
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #242424;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.15);
+    --text: #f0f0f0; --muted: #888; --radius: 12px;
   }
-
-  body {
-    font-family: 'Sarabun', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 2rem 1rem;
-  }
-
-  /* NOISE TEXTURE overlay */
-  body::before {
-    content: '';
-    position: fixed; inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .container { position: relative; z-index: 1; width: 100%; max-width: 420px; }
-
-  /* ─── HEADER ─── */
-  .header { text-align: center; margin-bottom: 2rem; }
-  .logo {
-    font-family: 'Space Mono', monospace;
-    font-size: 3rem;
-    font-weight: 700;
-    letter-spacing: -3px;
-    line-height: 1;
-  }
-  .logo .x { color: var(--x); }
-  .logo .o { color: var(--o); }
-  .tagline { font-size: 13px; color: var(--muted); margin-top: 6px; letter-spacing: 2px; text-transform: uppercase; }
-
-  /* ─── PANELS ─── */
-  .panel {
-    background: var(--surface);
-    border: 0.5px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .panel-title {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 1rem;
-  }
-
-  /* ─── SETUP SCREEN ─── */
-  #setup { display: block; }
-  #game-screen { display: none; }
-
-  .input-group { margin-bottom: 1rem; }
-  .input-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-
-  input[type="text"] {
-    width: 100%;
-    background: var(--surface2);
-    border: 0.5px solid var(--border2);
-    border-radius: 8px;
-    padding: 0.7rem 1rem;
-    color: var(--text);
-    font-family: 'Space Mono', monospace;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  input[type="text"]:focus { border-color: rgba(255,255,255,0.35); }
-  input[type="text"]::placeholder { color: var(--muted); }
-
-  .btn-row { display: flex; gap: 8px; }
-
-  .btn {
-    flex: 1;
-    padding: 0.75rem;
-    border-radius: 8px;
-    border: 0.5px solid var(--border2);
-    background: var(--surface2);
-    color: var(--text);
-    font-family: 'Sarabun', sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .btn:hover { background: #2e2e2e; border-color: rgba(255,255,255,0.25); }
-  .btn:active { transform: scale(0.97); }
-  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .btn.primary:hover { opacity: 0.88; }
-  .btn.danger { border-color: rgba(216,90,48,0.4); color: var(--x); }
-  .btn.danger:hover { background: rgba(216,90,48,0.1); }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  .divider {
-    display: flex; align-items: center; gap: 12px;
-    color: var(--muted); font-size: 12px; margin: 1rem 0;
-  }
-  .divider::before, .divider::after {
-    content: ''; flex: 1; height: 0.5px; background: var(--border2);
-  }
-
-  /* ─── ROOM CODE DISPLAY ─── */
-  .room-display {
-    background: var(--surface2);
-    border: 0.5px solid var(--border2);
-    border-radius: 8px;
-    padding: 1rem;
-    text-align: center;
-    margin-bottom: 1rem;
-  }
-  .room-code {
-    font-family: 'Space Mono', monospace;
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: 8px;
-    color: var(--text);
-  }
-  .room-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 2px; text-transform: uppercase; }
-
-  /* ─── WAITING ─── */
-  .waiting-dots::after {
-    content: '';
-    animation: dots 1.4s steps(4, end) infinite;
-  }
-  @keyframes dots {
-    0%   { content: ''; }
-    25%  { content: '.'; }
-    50%  { content: '..'; }
-    75%  { content: '...'; }
-  }
-
-  /* ─── PLAYER BADGES ─── */
-  .players-row {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: 1.2rem;
-  }
-  .player-badge {
-    flex: 1;
-    background: var(--surface2);
-    border: 0.5px solid var(--border);
-    border-radius: 8px;
-    padding: 0.6rem 0.8rem;
-    display: flex; align-items: center; gap: 8px;
-    transition: border-color 0.2s;
-  }
-  .player-badge.active-x { border-color: var(--x); }
-  .player-badge.active-o { border-color: var(--o); }
-  .player-badge.you { border-color: rgba(255,255,255,0.2); }
-
-  .badge-symbol {
-    font-family: 'Space Mono', monospace;
-    font-size: 1.3rem;
-    font-weight: 700;
-  }
-  .badge-symbol.x { color: var(--x); }
-  .badge-symbol.o { color: var(--o); }
-
-  .badge-info { flex: 1; }
-  .badge-name { font-size: 13px; font-weight: 600; }
-  .badge-score { font-size: 11px; color: var(--muted); }
-
-  .vs-sep {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    padding: 0 4px;
-  }
-
-  /* ─── STATUS BAR ─── */
-  .status-bar {
-    text-align: center;
-    font-size: 14px;
-    color: var(--muted);
-    margin-bottom: 1rem;
-    min-height: 20px;
-    transition: color 0.2s;
-  }
-  .status-bar .hl-x { color: var(--x); font-weight: 700; }
-  .status-bar .hl-o { color: var(--o); font-weight: 700; }
-
-  /* ─── BOARD ─── */
-  .board {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    margin-bottom: 1.2rem;
-  }
-
-  .cell {
-    aspect-ratio: 1;
-    background: var(--surface2);
-    border: 0.5px solid var(--border);
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    font-family: 'Space Mono', monospace;
-    font-size: 2rem;
-    font-weight: 700;
-    transition: background 0.15s, border-color 0.15s, transform 0.1s;
-    user-select: none;
-  }
-  .cell:hover:not(.taken):not(.locked) { background: #2a2a2a; border-color: var(--border2); }
-  .cell:active:not(.taken):not(.locked) { transform: scale(0.94); }
-  .cell.taken, .cell.locked { cursor: default; }
-  .cell .mark { display: inline-block; animation: pop 0.22s cubic-bezier(0.34,1.56,0.64,1) forwards; transform: scale(0); }
-  @keyframes pop { to { transform: scale(1); } }
-  .cell.x-cell { color: var(--x); }
-  .cell.o-cell { color: var(--o); }
-  .cell.win-cell.x-cell { background: rgba(216,90,48,0.1); border-color: var(--x); border-width: 1px; }
-  .cell.win-cell.o-cell { background: rgba(37,99,235,0.1); border-color: var(--o); border-width: 1px; }
-
-  /* ─── COPY BUTTON ─── */
-  .copy-btn {
-    background: none; border: 0.5px solid var(--border2);
-    border-radius: 6px; padding: 4px 10px;
-    color: var(--muted); font-size: 12px; cursor: pointer;
-    transition: all 0.15s;
-  }
-  .copy-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
-
-  /* ─── CONNECTION STATUS ─── */
-  .conn-dot {
-    display: inline-block; width: 7px; height: 7px;
-    border-radius: 50%; background: #888; margin-right: 5px;
-    vertical-align: middle;
-  }
-  .conn-dot.online { background: #22c55e; animation: pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
-
-  /* ─── TOAST ─── */
-  #toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: var(--text); color: var(--bg);
-    padding: 10px 20px; border-radius: 999px;
-    font-size: 14px; font-weight: 600;
-    opacity: 0; transition: opacity 0.3s;
-    pointer-events: none; z-index: 999;
-    white-space: nowrap;
-  }
-
-  /* ─── RESULT OVERLAY ─── */
-  #result-overlay {
-    display: none;
-    position: absolute; inset: 0;
-    background: rgba(0,0,0,0.7);
-    border-radius: var(--radius);
-    align-items: center; justify-content: center;
-    flex-direction: column; gap: 12px;
-    z-index: 10;
-    backdrop-filter: blur(4px);
-  }
-  #result-overlay.show { display: flex; }
-  .result-emoji { font-size: 3rem; }
-  .result-text { font-size: 1.4rem; font-weight: 700; }
-
-  .game-board-wrap { position: relative; }
-
-  /* CONFIG NOTE */
-  .config-note {
-    background: rgba(216,90,48,0.08);
-    border: 0.5px solid rgba(216,90,48,0.25);
-    border-radius: 8px; padding: 0.8rem 1rem;
-    font-size: 12px; color: #f0805a; line-height: 1.6;
-    margin-bottom: 1rem;
-  }
-  .config-note code {
-    background: rgba(255,255,255,0.08);
-    border-radius: 4px; padding: 1px 5px;
-    font-family: 'Space Mono', monospace; font-size: 11px;
-  }
+  body { font-family:'Sarabun',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:2rem 1rem; }
+  .container { width:100%; max-width:420px; }
+  .header { text-align:center; margin-bottom:2rem; }
+  .logo { font-family:'Space Mono',monospace; font-size:3rem; font-weight:700; letter-spacing:-3px; line-height:1; }
+  .logo .x { color:var(--x); } .logo .o { color:var(--o); }
+  .tagline { font-size:13px; color:var(--muted); margin-top:6px; letter-spacing:2px; text-transform:uppercase; }
+  .panel { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:1.5rem; margin-bottom:1rem; }
+  .panel-title { font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:1rem; }
+  #setup { display:block; } #game-screen { display:none; }
+  .input-group { margin-bottom:1rem; }
+  input[type="text"] { width:100%; background:var(--surface2); border:0.5px solid var(--border2); border-radius:8px; padding:0.7rem 1rem; color:var(--text); font-family:'Space Mono',monospace; font-size:14px; outline:none; transition:border-color 0.2s; }
+  input[type="text"]:focus { border-color:rgba(255,255,255,0.35); }
+  input[type="text"]::placeholder { color:var(--muted); }
+  .btn-row { display:flex; gap:8px; }
+  .btn { flex:1; padding:0.75rem; border-radius:8px; border:0.5px solid var(--border2); background:var(--surface2); color:var(--text); font-family:'Sarabun',sans-serif; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+  .btn:hover { background:#2e2e2e; border-color:rgba(255,255,255,0.25); }
+  .btn:active { transform:scale(0.97); }
+  .btn.primary { background:var(--text); color:var(--bg); border-color:var(--text); }
+  .btn.primary:hover { opacity:0.88; }
+  .btn.danger { border-color:rgba(216,90,48,0.4); color:var(--x); }
+  .btn.danger:hover { background:rgba(216,90,48,0.1); }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .divider { display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12px; margin:1rem 0; }
+  .divider::before,.divider::after { content:''; flex:1; height:0.5px; background:var(--border2); }
+  .room-code { font-family:'Space Mono',monospace; font-size:2rem; font-weight:700; letter-spacing:8px; color:var(--text); }
+  .waiting-dots::after { content:''; animation:dots 1.4s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+  .players-row { display:flex; align-items:center; gap:8px; margin-bottom:1.2rem; }
+  .player-badge { flex:1; background:var(--surface2); border:0.5px solid var(--border); border-radius:8px; padding:0.6rem 0.8rem; display:flex; align-items:center; gap:8px; transition:border-color 0.2s; }
+  .player-badge.active-x { border-color:var(--x); } .player-badge.active-o { border-color:var(--o); }
+  .badge-symbol { font-family:'Space Mono',monospace; font-size:1.3rem; font-weight:700; }
+  .badge-symbol.x { color:var(--x); } .badge-symbol.o { color:var(--o); }
+  .badge-info { flex:1; } .badge-name { font-size:13px; font-weight:600; } .badge-score { font-size:11px; color:var(--muted); }
+  .vs-sep { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); padding:0 4px; }
+  .status-bar { text-align:center; font-size:14px; color:var(--muted); margin-bottom:1rem; min-height:20px; }
+  .status-bar .hl-x { color:var(--x); font-weight:700; } .status-bar .hl-o { color:var(--o); font-weight:700; }
+  .board { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:1.2rem; }
+  .cell { aspect-ratio:1; background:var(--surface2); border:0.5px solid var(--border); border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-family:'Space Mono',monospace; font-size:2rem; font-weight:700; transition:background 0.15s,border-color 0.15s,transform 0.1s; user-select:none; }
+  .cell:hover:not(.taken):not(.locked) { background:#2a2a2a; border-color:var(--border2); }
+  .cell:active:not(.taken):not(.locked) { transform:scale(0.94); }
+  .cell.taken,.cell.locked { cursor:default; }
+  .cell .mark { display:inline-block; animation:pop 0.22s cubic-bezier(0.34,1.56,0.64,1) forwards; transform:scale(0); }
+  @keyframes pop { to { transform:scale(1); } }
+  .cell.x-cell { color:var(--x); } .cell.o-cell { color:var(--o); }
+  .cell.win-cell.x-cell { background:rgba(216,90,48,0.12); border-color:var(--x); border-width:1px; }
+  .cell.win-cell.o-cell { background:rgba(37,99,235,0.12); border-color:var(--o); border-width:1px; }
+  .copy-btn { background:none; border:0.5px solid var(--border2); border-radius:6px; padding:4px 10px; color:var(--muted); font-size:12px; cursor:pointer; transition:all 0.15s; }
+  .copy-btn:hover { color:var(--text); border-color:rgba(255,255,255,0.3); }
+  .conn-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#888; margin-right:5px; vertical-align:middle; }
+  .conn-dot.online { background:#22c55e; animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 20px; border-radius:999px; font-size:14px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:999; white-space:nowrap; }
+  #result-overlay { display:none; position:absolute; inset:0; background:rgba(0,0,0,0.75); border-radius:var(--radius); align-items:center; justify-content:center; flex-direction:column; gap:12px; z-index:10; backdrop-filter:blur(4px); }
+  #result-overlay.show { display:flex; }
+  .result-emoji { font-size:3rem; } .result-text { font-size:1.4rem; font-weight:700; }
+  .game-board-wrap { position:relative; }
+  .config-note { background:rgba(216,90,48,0.08); border:0.5px solid rgba(216,90,48,0.25); border-radius:8px; padding:0.8rem 1rem; font-size:12px; color:#f0805a; line-height:1.6; margin-bottom:1rem; }
+  .config-note code { background:rgba(255,255,255,0.08); border-radius:4px; padding:1px 5px; font-family:'Space Mono',monospace; font-size:11px; }
+  .debug-box { background:rgba(255,255,255,0.04); border:0.5px solid var(--border2); border-radius:8px; padding:0.6rem 0.8rem; font-size:11px; color:var(--muted); font-family:'Space Mono',monospace; margin-top:0.5rem; word-break:break-all; }
 </style>
 </head>
 <body>
@@ -307,51 +83,47 @@
     <div class="tagline">เล่นกับเพื่อนแบบ Real-time</div>
   </div>
 
-  <!-- ══ SETUP SCREEN ══ -->
+  <!-- ══ SETUP ══ -->
   <div id="setup">
     <div class="panel">
-      <div class="config-note">
-        ⚙️ ต้องใส่ <strong>Supabase credentials</strong> ก่อนใช้งาน:<br>
-        แก้ไขค่า <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> ในไฟล์ HTML บรรทัดที่ระบุด้านล่าง
+      <div class="config-note" id="config-warn">
+        ⚙️ ต้องใส่ <strong>Supabase credentials</strong> ในไฟล์ก่อน:<br>
+        แก้ <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> บรรทัดแรกใน &lt;script&gt;
       </div>
-      <div class="panel-title">ชื่อผู้เล่นของคุณ</div>
+      <div class="panel-title">ชื่อผู้เล่น</div>
       <div class="input-group">
         <input type="text" id="player-name" placeholder="ใส่ชื่อ..." maxlength="16">
       </div>
-
       <div class="btn-row">
         <button class="btn primary" onclick="createRoom()">🎮 สร้างห้องใหม่</button>
       </div>
-
       <div class="divider">หรือเข้าร่วมห้อง</div>
-
       <div class="input-group">
-        <input type="text" id="room-input" placeholder="รหัสห้อง 4 ตัว..." maxlength="4" style="text-transform:uppercase; letter-spacing:6px; text-align:center;">
+        <input type="text" id="room-input" placeholder="รหัส 4 ตัว..." maxlength="4" style="text-transform:uppercase;letter-spacing:6px;text-align:center;">
       </div>
       <div class="btn-row">
         <button class="btn" onclick="joinRoom()">🔗 เข้าร่วม</button>
       </div>
     </div>
+    <div class="debug-box" id="setup-log">— รอการเชื่อมต่อ —</div>
   </div>
 
-  <!-- ══ GAME SCREEN ══ -->
+  <!-- ══ GAME ══ -->
   <div id="game-screen">
-    <!-- Room info -->
-    <div class="panel" id="room-info-panel">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <div class="panel-title" style="margin:0;">ห้องเกม</div>
-        <div style="font-size:12px; color:var(--muted);">
+        <div style="font-size:12px;color:var(--muted);">
           <span class="conn-dot" id="conn-dot"></span><span id="conn-text">กำลังเชื่อมต่อ...</span>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
         <div class="room-code" id="room-code-display">----</div>
         <button class="copy-btn" onclick="copyRoom()">คัดลอก</button>
       </div>
-      <div style="font-size:12px; color:var(--muted); margin-top:6px;" id="waiting-msg"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="waiting-msg"></div>
     </div>
 
-    <!-- Players -->
     <div class="players-row">
       <div class="player-badge" id="badge-x">
         <div class="badge-symbol x">X</div>
@@ -370,10 +142,8 @@
       </div>
     </div>
 
-    <!-- Status -->
-    <div class="status-bar" id="status">รอผู้เล่นคนที่ 2...</div>
+    <div class="status-bar" id="status">รอผู้เล่น...</div>
 
-    <!-- Board -->
     <div class="game-board-wrap">
       <div class="board" id="board">
         <div class="cell locked" onclick="move(0)" id="c0"></div>
@@ -389,346 +159,253 @@
       <div id="result-overlay">
         <div class="result-emoji" id="result-emoji">🎉</div>
         <div class="result-text" id="result-text"></div>
-        <button class="btn primary" style="width:auto; padding:0.6rem 1.5rem;" onclick="requestRematch()">เล่นอีกรอบ</button>
+        <button class="btn primary" style="width:auto;padding:0.6rem 1.5rem;" onclick="requestRematch()">เล่นอีกรอบ</button>
       </div>
     </div>
 
-    <div class="btn-row">
-      <button class="btn danger" onclick="leaveRoom()">← ออกจากห้อง</button>
+    <div class="btn-row" style="margin-top:0.5rem;">
+      <button class="btn danger" onclick="leaveRoom()">← ออก</button>
     </div>
+    <div class="debug-box" id="game-log" style="margin-top:0.5rem;">—</div>
   </div>
 </div>
-
 <div id="toast"></div>
 
 <script>
 // ══════════════════════════════════════════════════
-//  🔧 ตั้งค่า Supabase ของคุณที่นี่
+//  🔧 ใส่ค่า Supabase ของคุณที่นี่
 // ══════════════════════════════════════════════════
-const SUPABASE_URL  = 'https://zaddjurmfzstisrprdga.supabase.co'      // ← เปลี่ยนตรงนี้
-const SUPABASE_ANON_KEY = 'sb_publishable_3IYUQtkxEBf10dtOSGF6EQ_-QJ6il-8'                 // ← เปลี่ยนตรงนี้
+const SUPABASE_URL     = 'https://zaddjurmfzstisrprdga.supabase.co'
+const SUPABASE_ANON_KEY = 'sb_publishable_3IYUQtkxEBf10dtOSGF6EQ_-QJ6il-8'
 // ══════════════════════════════════════════════════
 
 const { createClient } = supabase
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
-// ─── State ───
-let mySymbol = null    // 'X' or 'O'
-let myName   = ''
-let roomCode = ''
-let gameState = null
-let channel  = null
-let scores   = { X: 0, O: 0 }
-let rematchVotes = { X: false, O: false }
-
+let mySymbol = null, myName = '', roomCode = ''
+let gameState = null, channel = null
+let scores = {X:0,O:0}, rematchVotes = {X:false,O:false}
 const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
 
-// ─── UI helpers ───
-function toast(msg, duration=2200) {
-  const el = document.getElementById('toast')
-  el.textContent = msg
-  el.style.opacity = 1
-  setTimeout(() => el.style.opacity = 0, duration)
+// ── Helpers ──
+function log(id, msg) { const el=document.getElementById(id); if(el) el.textContent=msg; }
+function toast(msg,dur=2200) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.style.opacity=1;
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.opacity=0,dur);
+}
+function setStatus(html) { document.getElementById('status').innerHTML=html; }
+function setConn(ok,txt) {
+  document.getElementById('conn-dot').className='conn-dot'+(ok?' online':'');
+  document.getElementById('conn-text').textContent=txt;
+}
+function showScreen(s) {
+  document.getElementById('setup').style.display      = s==='setup'?'block':'none';
+  document.getElementById('game-screen').style.display= s==='game' ?'block':'none';
+}
+function genCode() { return Math.random().toString(36).substring(2,6).toUpperCase(); }
+
+// ── JSON-safe parse for JSONB fields that Supabase may return as string or object ──
+function j(v) { if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return v}} return v; }
+
+// normalise a row from Supabase (JSONB can arrive as string or object)
+function norm(row) {
+  if(!row) return null;
+  return {
+    ...row,
+    board:    Array.isArray(j(row.board))    ? j(row.board)    : Array(9).fill(null),
+    players:  typeof j(row.players)==='object'? j(row.players) : {X:null,O:null},
+    scores:   typeof j(row.scores) ==='object'? j(row.scores)  : {X:0,O:0},
+    rematch:  typeof j(row.rematch)==='object'? j(row.rematch) : {X:false,O:false},
+    win_combo:Array.isArray(j(row.win_combo)) ? j(row.win_combo): null,
+  };
 }
 
-function setStatus(html) { document.getElementById('status').innerHTML = html }
-
-function setConn(online, text) {
-  document.getElementById('conn-dot').className = 'conn-dot' + (online ? ' online' : '')
-  document.getElementById('conn-text').textContent = text
-}
-
-function showScreen(name) {
-  document.getElementById('setup').style.display       = name === 'setup' ? 'block' : 'none'
-  document.getElementById('game-screen').style.display = name === 'game'  ? 'block' : 'none'
-}
-
-function genCode() {
-  return Math.random().toString(36).substring(2,6).toUpperCase()
-}
-
-// ─── Board render ───
-function renderBoard(board, winCombo) {
-  board.forEach((val, i) => {
-    const cell = document.getElementById('c'+i)
-    cell.className = 'cell'
-    cell.innerHTML = ''
-    if (val) {
-      cell.classList.add('taken', val === 'X' ? 'x-cell' : 'o-cell')
-      cell.innerHTML = `<span class="mark">${val}</span>`
-    }
-    if (winCombo && winCombo.includes(i)) cell.classList.add('win-cell')
-  })
-}
-
-function lockBoard(lock) {
-  for (let i=0;i<9;i++) {
-    const c = document.getElementById('c'+i)
-    if (lock) c.classList.add('locked')
-    else c.classList.remove('locked')
-  }
-}
-
-// ─── Supabase DB helpers ───
+// ── DB ──
 async function getRoom(code) {
-  const { data } = await db.from('xo_rooms').select('*').eq('code', code).single()
-  return data
+  const {data,error} = await db.from('xo_rooms').select('*').eq('code',code).maybeSingle();
+  if(error){ log('setup-log','getRoom error: '+error.message); return null; }
+  return norm(data);
 }
-
 async function upsertRoom(obj) {
-  await db.from('xo_rooms').upsert(obj, { onConflict: 'code' })
+  const {error} = await db.from('xo_rooms').upsert(obj,{onConflict:'code'});
+  if(error) log('game-log','upsert error: '+error.message);
 }
 
-// ─── Create Room ───
+// ── Create ──
 async function createRoom() {
-  const name = document.getElementById('player-name').value.trim() || 'ผู้เล่น X'
-  myName   = name
-  mySymbol = 'X'
-  roomCode = genCode()
-
+  const name = document.getElementById('player-name').value.trim() || 'ผู้เล่น X';
+  myName='X host'; mySymbol='X'; roomCode=genCode();
+  myName=name;
+  log('setup-log','กำลังสร้างห้อง '+roomCode+'...');
   const state = {
-    code: roomCode,
-    board: Array(9).fill(null),
-    current: 'X',
-    players: { X: name, O: null },
-    scores: { X: 0, O: 0 },
-    status: 'waiting',
-    winner: null,
-    win_combo: null,
-    rematch: { X: false, O: false },
-    updated_at: new Date().toISOString()
-  }
-
-  await upsertRoom(state)
-  enterGame(state)
+    code:roomCode, board:Array(9).fill(null), current:'X',
+    players:{X:name,O:null}, scores:{X:0,O:0},
+    status:'waiting', winner:null, win_combo:null,
+    rematch:{X:false,O:false}, updated_at:new Date().toISOString()
+  };
+  await upsertRoom(state);
+  enterGame(norm(state));
 }
 
-// ─── Join Room ───
+// ── Join ──
 async function joinRoom() {
-  const name = document.getElementById('player-name').value.trim() || 'ผู้เล่น O'
-  const code = document.getElementById('room-input').value.trim().toUpperCase()
-  if (code.length !== 4) { toast('ใส่รหัสห้อง 4 ตัวอักษร'); return }
-
-  const room = await getRoom(code)
-  if (!room) { toast('ไม่พบห้อง ' + code); return }
-  if (room.players.O) { toast('ห้องนี้เต็มแล้ว'); return }
-
-  myName   = name
-  mySymbol = 'O'
-  roomCode = code
-
+  const name = document.getElementById('player-name').value.trim() || 'ผู้เล่น O';
+  const code = document.getElementById('room-input').value.trim().toUpperCase();
+  if(code.length!==4){ toast('ใส่รหัส 4 ตัวอักษร'); return; }
+  log('setup-log','กำลังค้นหาห้อง '+code+'...');
+  const room = await getRoom(code);
+  if(!room){ toast('ไม่พบห้อง '+code); log('setup-log','ไม่พบห้อง'); return; }
+  if(room.players && room.players.O){ toast('ห้องนี้เต็มแล้ว'); return; }
+  myName=name; mySymbol='O'; roomCode=code;
   const updated = {
     ...room,
-    players: { ...room.players, O: name },
-    status: 'playing',
-    updated_at: new Date().toISOString()
-  }
-  await upsertRoom(updated)
-  enterGame(updated)
+    players:{...room.players, O:name},
+    status:'playing',
+    updated_at:new Date().toISOString()
+  };
+  await upsertRoom(updated);
+  enterGame(norm(updated));
 }
 
-// ─── Enter game screen ───
+// ── Enter game ──
 function enterGame(state) {
-  gameState = state
-  scores    = state.scores || { X: 0, O: 0 }
-  showScreen('game')
-  document.getElementById('room-code-display').textContent = roomCode
-  updateUI(state)
-  subscribeRoom()
+  gameState=state; scores=state.scores||{X:0,O:0};
+  showScreen('game');
+  document.getElementById('room-code-display').textContent=roomCode;
+  updateUI(state);
+  subscribeRoom();
 }
 
-// ─── Subscribe Realtime ───
+// ── Realtime subscribe ──
 function subscribeRoom() {
-  if (channel) db.removeChannel(channel)
+  if(channel){ db.removeChannel(channel); channel=null; }
+  setConn(false,'กำลังเชื่อมต่อ...');
 
-  channel = db.channel('room-' + roomCode)
-    .on('postgres_changes', {
-      event: '*',
-      schema: 'public',
-      table: 'xo_rooms',
-      filter: `code=eq.${roomCode}`
+  channel = db.channel('room:'+roomCode, { config:{ broadcast:{self:false} } })
+    .on('postgres_changes',{
+      event:'*', schema:'public', table:'xo_rooms',
+      filter:`code=eq.${roomCode}`
     }, payload => {
-      if (payload.new) applyState(payload.new)
+      log('game-log','realtime: '+payload.eventType+' '+new Date().toLocaleTimeString());
+      const fresh = norm(payload.new);
+      if(fresh) applyState(fresh);
     })
-    .subscribe(status => {
-      if (status === 'SUBSCRIBED') setConn(true, 'เชื่อมต่อแล้ว')
-      else setConn(false, 'กำลังเชื่อมต่อ...')
-    })
+    .subscribe(st => {
+      log('game-log','channel: '+st);
+      if(st==='SUBSCRIBED') setConn(true,'เชื่อมต่อแล้ว');
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT') {
+        setConn(false,'ขาดการเชื่อมต่อ – โหลดซ้ำ...');
+        setTimeout(subscribeRoom, 3000);
+      }
+    });
 }
 
-// ─── Apply incoming state ───
+// ── Apply state ──
 function applyState(state) {
-  gameState = state
-  scores    = state.scores || { X: 0, O: 0 }
-  rematchVotes = state.rematch || { X: false, O: false }
-  updateUI(state)
+  gameState=state;
+  scores=state.scores||{X:0,O:0};
+  rematchVotes=state.rematch||{X:false,O:false};
+  updateUI(state);
+  if(rematchVotes.X && rematchVotes.O && mySymbol==='X') startNewRound();
+}
 
-  // Both voted rematch → reset
-  if (rematchVotes.X && rematchVotes.O && mySymbol === 'X') {
-    startNewRound()
+// ── Render ──
+function renderBoard(board, winCombo) {
+  board.forEach((val,i)=>{
+    const c=document.getElementById('c'+i);
+    c.className='cell';
+    c.innerHTML='';
+    if(val){ c.classList.add('taken',val==='X'?'x-cell':'o-cell'); c.innerHTML=`<span class="mark">${val}</span>`; }
+    if(winCombo && winCombo.includes(i)) c.classList.add('win-cell');
+  });
+}
+function lockAll() { for(let i=0;i<9;i++) document.getElementById('c'+i).classList.add('locked'); }
+function unlockMine(board,isMyTurn) {
+  for(let i=0;i<9;i++){
+    const c=document.getElementById('c'+i);
+    if(!isMyTurn||board[i]) c.classList.add('locked');
+    else c.classList.remove('locked');
   }
 }
 
-// ─── Update UI from state ───
 function updateUI(state) {
-  const { board, current, players, status, winner, win_combo } = state
+  const {board,current,players,status,winner,win_combo}=state;
+  document.getElementById('name-x').textContent=players.X||'รอผู้เล่น...';
+  document.getElementById('name-o').textContent=players.O||'รอผู้เล่น...';
+  document.getElementById('score-x').textContent=(scores.X||0)+' ชนะ';
+  document.getElementById('score-o').textContent=(scores.O||0)+' ชนะ';
+  document.getElementById('badge-x').className='player-badge'+(current==='X'&&status==='playing'?' active-x':'');
+  document.getElementById('badge-o').className='player-badge'+(current==='O'&&status==='playing'?' active-o':'');
+  document.getElementById('waiting-msg').innerHTML = status==='waiting'
+    ? `รอผู้เล่นคนที่ 2 เข้าร่วม<span class="waiting-dots"></span>` : '';
 
-  // Names
-  document.getElementById('name-x').textContent = players.X || 'รอผู้เล่น...'
-  document.getElementById('name-o').textContent = players.O || 'รอผู้เล่น...'
-  document.getElementById('score-x').textContent = scores.X + ' ชนะ'
-  document.getElementById('score-o').textContent = scores.O + ' ชนะ'
+  renderBoard(board, win_combo);
 
-  // Active badges
-  document.getElementById('badge-x').className = 'player-badge' + (current==='X' && status==='playing' ? ' active-x' : '')
-  document.getElementById('badge-o').className = 'player-badge' + (current==='O' && status==='playing' ? ' active-o' : '')
+  // result overlay
+  const ov=document.getElementById('result-overlay');
+  if(status==='ended'){
+    ov.classList.add('show'); lockAll();
+    document.getElementById('result-emoji').textContent=!winner?'🤝':winner===mySymbol?'🎉':'😅';
+    document.getElementById('result-text').innerHTML=!winner?'เสมอ!'
+      :`<span style="color:var(--${winner.toLowerCase()})">${winner==='X'?players.X:players.O}</span> ชนะ!`;
+    const remBtn=ov.querySelector('button');
+    if(rematchVotes[mySymbol]){ remBtn.textContent='รอ'+(mySymbol==='X'?players.O:players.X)+'...'; remBtn.disabled=true; }
+    else { remBtn.textContent='เล่นอีกรอบ'; remBtn.disabled=false; }
+  } else { ov.classList.remove('show'); }
 
-  // Waiting message
-  const waitEl = document.getElementById('waiting-msg')
-  if (status === 'waiting') {
-    waitEl.innerHTML = `รอผู้เล่นคนที่ 2 เข้าร่วม<span class="waiting-dots"></span>`
-  } else { waitEl.textContent = '' }
-
-  // Board
-  renderBoard(board, win_combo)
-
-  // Result overlay
-  const overlay = document.getElementById('result-overlay')
-  if (status === 'ended') {
-    overlay.classList.add('show')
-    lockBoard(true)
-    const isMe = winner === mySymbol
-    const isDraw = !winner
-
-    document.getElementById('result-emoji').textContent = isDraw ? '🤝' : isMe ? '🎉' : '😅'
-    if (isDraw) {
-      document.getElementById('result-text').textContent = 'เสมอ!'
-    } else {
-      const wName = winner === 'X' ? players.X : players.O
-      document.getElementById('result-text').innerHTML =
-        `<span style="color:var(--${winner.toLowerCase()})">${wName}</span> ชนะ!`
-    }
-
-    // Show rematch status
-    const rX = rematchVotes.X, rO = rematchVotes.O
-    const remBtn = overlay.querySelector('button')
-    if (rematchVotes[mySymbol]) {
-      remBtn.textContent = 'รอ' + (mySymbol==='X' ? players.O : players.X) + '...'
-      remBtn.disabled = true
-    } else {
-      remBtn.textContent = 'เล่นอีกรอบ'
-      remBtn.disabled = false
-    }
-  } else {
-    overlay.classList.remove('show')
-  }
-
-  // Status bar
-  if (status === 'waiting') {
-    setStatus('รอผู้เล่นคนที่ 2 เข้าร่วม...')
-    lockBoard(true)
-    return
-  }
-
-  if (status === 'playing') {
-    lockBoard(false)
-    const isMyTurn = current === mySymbol
-    const cName   = current === 'X' ? players.X : players.O
-    const cls     = current === 'X' ? 'hl-x' : 'hl-o'
-    if (isMyTurn) {
-      setStatus(`<span class="${cls}">ตาคุณ!</span> เดินได้เลย`)
-    } else {
-      setStatus(`รอ <span class="${cls}">${cName}</span> เดิน...`)
-    }
-    // Lock cells that are taken or not your turn
-    for (let i=0;i<9;i++) {
-      const c = document.getElementById('c'+i)
-      if (!isMyTurn || board[i]) c.classList.add('locked')
-      else c.classList.remove('locked')
-    }
+  if(status==='waiting'){ setStatus('รอผู้เล่นคนที่ 2 เข้าร่วม...'); lockAll(); return; }
+  if(status==='playing'){
+    const isMyTurn=current===mySymbol;
+    const cls=current==='X'?'hl-x':'hl-o';
+    const cName=current==='X'?players.X:players.O;
+    setStatus(isMyTurn?`<span class="${cls}">ตาคุณ!</span> เดินได้เลย`
+                      :`รอ <span class="${cls}">${cName}</span> เดิน...`);
+    unlockMine(board,isMyTurn);
   }
 }
 
-// ─── Make move ───
+// ── Move ──
 async function move(i) {
-  if (!gameState) return
-  const { board, current, status } = gameState
-  if (status !== 'playing') return
-  if (current !== mySymbol) return
-  if (board[i]) return
-
-  const newBoard = [...board]
-  newBoard[i] = mySymbol
-
-  const winCombo = checkWin(newBoard)
-  const isDraw   = !winCombo && newBoard.every(v => v)
-
-  let newStatus = 'playing'
-  let winner    = null
-  let newScores = { ...scores }
-
-  if (winCombo) {
-    newStatus = 'ended'; winner = mySymbol; newScores[mySymbol]++
-  } else if (isDraw) {
-    newStatus = 'ended'
-  }
-
-  const updated = {
-    ...gameState,
-    board: newBoard,
-    current: mySymbol === 'X' ? 'O' : 'X',
-    status: newStatus,
-    winner,
-    win_combo: winCombo || null,
-    scores: newScores,
-    rematch: { X: false, O: false },
-    updated_at: new Date().toISOString()
-  }
-
-  await upsertRoom(updated)
+  if(!gameState) return;
+  const {board,current,status}=gameState;
+  if(status!=='playing'||current!==mySymbol||board[i]) return;
+  const nb=[...board]; nb[i]=mySymbol;
+  const wc=checkWin(nb); const draw=!wc&&nb.every(v=>v);
+  let ns='playing',winner=null,sc={...scores};
+  if(wc){ ns='ended'; winner=mySymbol; sc[mySymbol]=(sc[mySymbol]||0)+1; }
+  else if(draw){ ns='ended'; }
+  await upsertRoom({...gameState,board:nb,current:mySymbol==='X'?'O':'X',
+    status:ns,winner,win_combo:wc||null,scores:sc,rematch:{X:false,O:false},
+    updated_at:new Date().toISOString()});
 }
 
-// ─── Request rematch ───
 async function requestRematch() {
-  if (!gameState) return
-  const newRematch = { ...rematchVotes, [mySymbol]: true }
-  await upsertRoom({ ...gameState, rematch: newRematch, updated_at: new Date().toISOString() })
+  if(!gameState) return;
+  await upsertRoom({...gameState,rematch:{...rematchVotes,[mySymbol]:true},updated_at:new Date().toISOString()});
 }
-
 async function startNewRound() {
-  const updated = {
-    ...gameState,
-    board: Array(9).fill(null),
-    current: 'X',
-    status: 'playing',
-    winner: null,
-    win_combo: null,
-    rematch: { X: false, O: false },
-    updated_at: new Date().toISOString()
-  }
-  await upsertRoom(updated)
+  await upsertRoom({...gameState,board:Array(9).fill(null),current:'X',status:'playing',
+    winner:null,win_combo:null,rematch:{X:false,O:false},updated_at:new Date().toISOString()});
 }
-
-// ─── Win check ───
-function checkWin(board) {
-  for (const combo of WINS) {
-    const [a,b,c] = combo
-    if (board[a] && board[a]===board[b] && board[a]===board[c]) return combo
-  }
-  return null
+function checkWin(b) {
+  for(const [a,bb,c] of WINS) if(b[a]&&b[a]===b[bb]&&b[a]===b[c]) return [a,bb,c];
+  return null;
 }
-
-// ─── Leave ───
 async function leaveRoom() {
-  if (channel) { db.removeChannel(channel); channel = null }
-  showScreen('setup')
-  gameState = null; mySymbol = null; roomCode = ''
+  if(channel){ db.removeChannel(channel); channel=null; }
+  showScreen('setup'); gameState=null; mySymbol=null; roomCode='';
 }
+function copyRoom() { navigator.clipboard.writeText(roomCode).then(()=>toast('คัดลอกรหัสแล้ว ✓')); }
 
-// ─── Copy room code ───
-function copyRoom() {
-  navigator.clipboard.writeText(roomCode).then(() => toast('คัดลอกรหัสห้องแล้ว ✓'))
-}
+// ── Check credentials on load ──
+window.addEventListener('load',()=>{
+  if(SUPABASE_URL.includes('YOUR_PROJECT')||SUPABASE_ANON_KEY.includes('YOUR_ANON')){
+    log('setup-log','⚠️ ยังไม่ได้ใส่ Supabase credentials');
+  } else {
+    document.getElementById('config-warn').style.display='none';
+    log('setup-log','✓ credentials พร้อมแล้ว');
+  }
+});
 </script>
 </body>
 </html>
