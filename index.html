@@ -6,13 +6,10 @@
     <title>XO Real-Time Arena | TAWAN SHOP</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-        }
+        * { box-sizing: border-box; user-select: none; }
         body {
             background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
-            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -21,11 +18,11 @@
             padding: 20px;
         }
         .game-container {
-            background: rgba(22, 34, 48, 0.85);
+            background: rgba(22,34,48,0.85);
             backdrop-filter: blur(4px);
             border-radius: 64px;
             padding: 20px 25px 35px;
-            box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.1);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5);
             border: 1px solid rgba(255,215,150,0.3);
             max-width: 550px;
             width: 100%;
@@ -75,15 +72,8 @@
             transform: translateY(-2px);
             transition: 0.05s linear;
         }
-        button:active {
-            transform: translateY(2px);
-            box-shadow: 0 1px 0 #a35f1a;
-        }
-        .danger-btn {
-            background: #c74a4a;
-            box-shadow: 0 4px 0 #732c2c;
-            color: white;
-        }
+        button:active { transform: translateY(2px); box-shadow: 0 1px 0 #a35f1a; }
+        .danger-btn { background: #c74a4a; box-shadow: 0 4px 0 #732c2c; color: white; }
         .board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -108,15 +98,8 @@
             box-shadow: 0 8px 0 #0f1a1f;
             transform: translateY(-3px);
         }
-        .cell:active {
-            transform: translateY(3px);
-            box-shadow: 0 2px 0 #0f1a1f;
-        }
-        .disabled-cell {
-            cursor: not-allowed;
-            opacity: 0.7;
-            filter: grayscale(0.1);
-        }
+        .cell:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f1a1f; }
+        .disabled-cell { cursor: not-allowed; opacity: 0.7; filter: grayscale(0.1); }
         .info-area {
             display: flex;
             justify-content: space-between;
@@ -139,11 +122,7 @@
             color: #bbaa88;
             font-family: monospace;
         }
-        .turn-indicator {
-            background: #f5a62320;
-            border-radius: 40px;
-            padding: 5px 12px;
-        }
+        .turn-indicator { background: #f5a62320; border-radius: 40px; padding: 5px 12px; }
     </style>
 </head>
 <body>
@@ -172,10 +151,10 @@
 
 <script>
     // --------------------------------------------------------------
-    // 🔧 กรุณาใส่ข้อมูล Supabase ของคุณตรงนี้
+    // 🔧 ใส่ค่าจริงจาก environment ที่คุณให้มา
     // --------------------------------------------------------------
-    const SUPABASE_URL = 'https://acalpdvhvvndafvhyhjw.supabase.co';     // <--- แก้ไข URL
-    const SUPABASE_ANON_KEY = 'sb_publishable_HpWqvLx308EctaxiXNdj2A__6abA1fE';                  // <--- แก้ไข anon key
+    const SUPABASE_URL = 'https://acalpdvhvvndafvhyhjw.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_HpWqvLx308EctaxiXNdj2A__6abA1fE';  // ใช้ publishable key เป็น anon key
 
     let supabase = null;
     let currentUser = null;
@@ -212,12 +191,12 @@
     function setStatus(text, isErr = false) {
         statusDiv.innerHTML = isErr ? `⚠️ ${text}` : `✅ ${text}`;
         statusDiv.style.background = isErr ? '#882222aa' : '#2a6230aa';
-        setTimeout(() => {
-            if (statusDiv.innerHTML === `✅ ${text}` || statusDiv.innerHTML === `⚠️ ${text}`) {
-                if (!isErr) statusDiv.innerHTML = `🎮 ออนไลน์ | ${currentUser?.id?.slice(0,6)}`;
-                else setTimeout(() => { if (statusDiv.innerHTML.includes('⚠️')) statusDiv.innerHTML = `🎮 ออนไลน์`; }, 2000);
-            }
-        }, 2500);
+        if (!isErr) {
+            setTimeout(() => {
+                if (statusDiv.innerHTML === `✅ ${text}`)
+                    statusDiv.innerHTML = `🎮 ออนไลน์ | ${currentUser?.id?.slice(0,6) || '?'}`;
+            }, 2000);
+        }
     }
 
     function renderBoard() {
@@ -357,20 +336,33 @@
     }
 
     async function init() {
-        if (SUPABASE_URL === 'https://YOUR_PROJECT.supabase.co' || SUPABASE_ANON_KEY === 'YOUR_ANON_KEY') {
-            statusDiv.innerHTML = "⚠️ ตั้งค่า SUPABASE_URL และ ANON_KEY ก่อน!";
-            addLog("❗ กรุณาแก้ไขตัวแปร SUPABASE_URL และ SUPABASE_ANON_KEY ในไฟล์ HTML", true);
-            return;
+        try {
+            addLog("🚀 เริ่มต้นเชื่อมต่อ Supabase...");
+            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            addLog("✅ สร้าง client สำเร็จ");
+
+            addLog("🔐 กำลัง login แบบ anonymous...");
+            const { data, error } = await supabase.auth.signInAnonymously();
+            if (error) {
+                addLog(`❌ Auth error: ${error.message}`, true);
+                setStatus(`Auth ล้มเหลว: ${error.message}`, true);
+                return;
+            }
+            currentUser = data.user;
+            addLog(`✅ ล็อกอินสำเร็จ UID: ${currentUser.id.slice(0,8)}`);
+            setStatus("พร้อมเล่น | TAWAN SHOP");
+
+            addLog("📦 ตรวจสอบ/create user profile...");
+            await supabase.rpc('ensure_user_profile', { user_id: currentUser.id });
+            addLog("✅ โปรไฟล์พร้อม");
+
+            renderBoard();
+            await checkBan();
+            addLog("🎉 ระบบพร้อมใช้งานแล้ว รอสร้าง/เข้าร่วมห้อง");
+        } catch (err) {
+            addLog(`💥 init crash: ${err.message}`, true);
+            setStatus(`init error: ${err.message}`, true);
         }
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error) { statusDiv.innerHTML = `🔥 Auth Error`; addLog(error.message, true); return; }
-        currentUser = data.user;
-        addLog(`✅ ล็อกอินสำเร็จ UID: ${currentUser.id.slice(0,8)}`);
-        statusDiv.innerHTML = `🎮 พร้อมเล่น | TAWAN SHOP`;
-        await supabase.rpc('ensure_user_profile', { user_id: currentUser.id });
-        renderBoard();
-        await checkBan();
     }
 
     createBtn.onclick = async () => {
