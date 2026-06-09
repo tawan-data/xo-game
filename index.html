@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>XO Real-Time Arena | TAWAN SHOP</title>
+    <title>XO Real-Time | TAWAN SHOP - ระบบการเงิน สกิน VIP</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; user-select: none; }
@@ -17,6 +17,14 @@
             margin: 0;
             padding: 20px;
         }
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
         .game-container {
             background: rgba(22,34,48,0.85);
             backdrop-filter: blur(4px);
@@ -24,8 +32,17 @@
             padding: 20px 25px 35px;
             box-shadow: 0 25px 45px rgba(0,0,0,0.5);
             border: 1px solid rgba(255,215,150,0.3);
-            max-width: 550px;
-            width: 100%;
+            flex: 2;
+            min-width: 350px;
+        }
+        .shop-panel {
+            background: rgba(22,34,48,0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 48px;
+            padding: 20px;
+            flex: 1;
+            min-width: 280px;
+            color: #ffdead;
         }
         .status-panel {
             background: #0b1620;
@@ -74,6 +91,8 @@
         }
         button:active { transform: translateY(2px); box-shadow: 0 1px 0 #a35f1a; }
         .danger-btn { background: #c74a4a; box-shadow: 0 4px 0 #732c2c; color: white; }
+        .admin-btn { background: #2c6e9e; box-shadow: 0 4px 0 #1a4569; color: white; }
+        .vip-badge { background: #d4af37; color: #2a2a2a; border-radius: 30px; padding: 2px 12px; font-size: 0.8rem; margin-left: 8px; }
         .board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -90,13 +109,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 4rem;
+            font-size: 3.5rem;
             font-weight: 800;
-            color: #ffe2b5;
             text-shadow: 0 0 10px #ffb34777;
             cursor: pointer;
             box-shadow: 0 8px 0 #0f1a1f;
             transform: translateY(-3px);
+            transition: 0.05s linear;
         }
         .cell:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f1a1f; }
         .disabled-cell { cursor: not-allowed; opacity: 0.7; filter: grayscale(0.1); }
@@ -123,48 +142,87 @@
             font-family: monospace;
         }
         .turn-indicator { background: #f5a62320; border-radius: 40px; padding: 5px 12px; }
+        .credit-display { background: #2a6230; border-radius: 30px; padding: 6px 16px; display: inline-block; margin-right: 10px; }
+        .skin-item {
+            background: #1e2a36;
+            border-radius: 40px;
+            padding: 10px 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .skin-preview { font-size: 2rem; width: 60px; text-align: center; }
+        hr { border-color: #ffb34740; margin: 15px 0; }
+        input, select { background: #0f1a1f; border: none; padding: 8px 15px; border-radius: 40px; color: #ffecb3; }
     </style>
 </head>
 <body>
-<div class="game-container">
-    <div class="status-panel" id="connectionStatus">🔌 กำลังเชื่อมต่อ...</div>
-    <div class="room-panel">
-        <input type="text" id="roomCodeInput" class="room-input" placeholder="รหัสห้อง" maxlength="10">
-        <button id="createRoomBtn">✨ สร้างห้อง</button>
-        <button id="joinRoomBtn">🚪 เข้าร่วม</button>
-        <button id="leaveRoomBtn" class="danger-btn">🚫 ออกจากห้อง</button>
-    </div>
-    <div id="gameArea" style="display: none;">
-        <div class="info-area">
-            <span>🎮 ห้อง: <strong id="roomIdDisplay">---</strong></span>
-            <span class="turn-indicator" id="turnDisplay">⏳ รอผู้เล่น</span>
+<div class="app-container">
+    <!-- ฝั่งซ้าย: เกม XO -->
+    <div class="game-container">
+        <div class="status-panel" id="connectionStatus">🔌 กำลังเชื่อมต่อ...</div>
+        <div class="room-panel">
+            <input type="text" id="roomCodeInput" class="room-input" placeholder="รหัสห้อง" maxlength="10">
+            <button id="createRoomBtn">✨ สร้างห้อง</button>
+            <button id="joinRoomBtn">🚪 เข้าร่วม</button>
+            <button id="leaveRoomBtn" class="danger-btn">🚫 ออกจากห้อง</button>
         </div>
-        <div class="board" id="board"></div>
-        <div style="display: flex; justify-content: center; margin: 10px 0;">
-            <button id="resetGameBtn" style="background:#2f6b47; box-shadow:0 4px 0 #1a3f2a;">🔄 เริ่มเกมใหม่</button>
+        <div id="gameArea" style="display: none;">
+            <div class="info-area">
+                <span>🎮 ห้อง: <strong id="roomIdDisplay">---</strong></span>
+                <span class="turn-indicator" id="turnDisplay">⏳ รอผู้เล่น</span>
+            </div>
+            <div class="board" id="board"></div>
+            <div style="display: flex; justify-content: center; margin: 10px 0;">
+                <button id="resetGameBtn" style="background:#2f6b47; box-shadow:0 4px 0 #1a3f2a;">🔄 เริ่มเกมใหม่</button>
+            </div>
+        </div>
+        <div class="log-area" id="logMessages">
+            📜 Event log: พร้อมใช้งาน (จัดทำโดย tawan_x2noban | TAWAN SHOP)<br>
         </div>
     </div>
-    <div class="log-area" id="logMessages">
-        📜 Event log: พร้อมใช้งาน (จัดทำโดย tawan_x2noban | TAWAN SHOP)<br>
+
+    <!-- ฝั่งขวา: ระบบการเงิน, ร้านค้า, สกิน -->
+    <div class="shop-panel" id="shopPanel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div><span class="credit-display" id="creditsDisplay">💰 0 เครดิต</span>
+            <span id="roleBadge" class="vip-badge" style="background:#3a6ea5;">👤 user</span></div>
+            <button id="redeemBtn" style="background:#4c9e6f;">🎟️ Redeem โค้ด</button>
+        </div>
+        <hr>
+        <h3>🛍️ ร้านค้าสกิน</h3>
+        <div id="skinStore"></div>
+        <hr>
+        <h3>✨ สกินของฉัน</h3>
+        <div id="mySkins"></div>
+        <hr>
+        <div id="adminPanel" style="display: none;">
+            <h3>👑 แอดมิน</h3>
+            <div><input type="text" id="adminUserId" placeholder="User ID"><button id="adminAddCreditsBtn">➕ เพิ่มเครดิต 1000</button></div>
+            <div style="margin-top: 10px;"><input type="text" id="createCodeInput" placeholder="รหัสโค้ด"><input type="number" id="codeCredits" placeholder="เครดิต"><button id="createCodeBtn">สร้างโค้ด</button></div>
+        </div>
     </div>
 </div>
 
 <script>
     // --------------------------------------------------------------
-    // 🔧 ใส่ค่าจริงจาก environment ที่คุณให้มา
-    // --------------------------------------------------------------
+    // CONFIG (ของคุณ)
     const SUPABASE_URL = 'https://acalpdvhvvndafvhyhjw.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_HpWqvLx308EctaxiXNdj2A__6abA1fE';  // ใช้ publishable key เป็น anon key
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWxwZHZodnZuZGFmdmh5aGp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwMTExODAsImV4cCI6MjA5NjU4NzE4MH0.0--nYLrRusSSzTbnFmPDxbsb2XamKQh9lnGouytBXOA';
 
     let supabase = null;
     let currentUser = null;
     let currentRoomId = null;
-    let currentPlayerMark = null;
-    let boardState = Array(9).fill(null);
+    let currentPlayerMark = null; // 'X' หรือ 'O'
+    let boardState = {}; // { "0": {mark, owner}, ... }
     let gameActive = false;
     let myTurn = false;
     let winnerInfo = null;
     let subscription = null;
+    let profileData = { credits: 0, role: 'user', selected_skin_x: 'default_x', selected_skin_o: 'default_o', vip_expiry: null };
+    let allSkins = [];
+    let myOwnedSkins = [];
 
     // DOM
     const statusDiv = document.getElementById('connectionStatus');
@@ -172,12 +230,17 @@
     const createBtn = document.getElementById('createRoomBtn');
     const joinBtn = document.getElementById('joinRoomBtn');
     const leaveBtn = document.getElementById('leaveRoomBtn');
-    const gameArea = document.getElementById('gameArea');
+    const gameAreaDiv = document.getElementById('gameArea');
     const roomIdSpan = document.getElementById('roomIdDisplay');
     const turnSpan = document.getElementById('turnDisplay');
     const boardDiv = document.getElementById('board');
     const resetBtn = document.getElementById('resetGameBtn');
     const logDiv = document.getElementById('logMessages');
+    const creditsSpan = document.getElementById('creditsDisplay');
+    const roleBadge = document.getElementById('roleBadge');
+    const skinStoreDiv = document.getElementById('skinStore');
+    const mySkinsDiv = document.getElementById('mySkins');
+    const adminPanel = document.getElementById('adminPanel');
 
     function addLog(msg, isErr = false) {
         const p = document.createElement('div');
@@ -194,61 +257,160 @@
         if (!isErr) {
             setTimeout(() => {
                 if (statusDiv.innerHTML === `✅ ${text}`)
-                    statusDiv.innerHTML = `🎮 ออนไลน์ | ${currentUser?.id?.slice(0,6) || '?'}`;
+                    statusDiv.innerHTML = `🎮 ออนไลน์ | ${currentUser?.id?.slice(0,6)}`;
             }, 2000);
         }
     }
 
-    function renderBoard() {
+    async function refreshProfile() {
+        if (!currentUser) return;
+        const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+        if (error) addLog(`โหลดโปรไฟล์ล้มเหลว: ${error.message}`, true);
+        else {
+            profileData = data;
+            creditsSpan.innerText = `💰 ${profileData.credits} เครดิต`;
+            let roleText = profileData.role;
+            if (profileData.role === 'vip' && profileData.vip_expiry && new Date(profileData.vip_expiry) < new Date()) roleText = 'user (vip expired)';
+            roleBadge.innerText = `👤 ${roleText}`;
+            if (profileData.role === 'owner' || profileData.role === 'admin') adminPanel.style.display = 'block';
+            else adminPanel.style.display = 'none';
+        }
+    }
+
+    async function loadSkins() {
+        const { data, error } = await supabase.from('skins').select('*');
+        if (!error) allSkins = data;
+        const { data: owned } = await supabase.rpc('get_my_skins');
+        if (owned) myOwnedSkins = owned;
+        renderShopAndSkins();
+    }
+
+    function renderShopAndSkins() {
+        // ร้านค้า: แสดง skins ที่ price > 0 และ user ยังไม่เป็นเจ้าของ
+        const notOwned = allSkins.filter(skin => skin.price_credits > 0 && !myOwnedSkins.some(own => own.skin_id === skin.id));
+        skinStoreDiv.innerHTML = notOwned.map(skin => {
+            let price = skin.price_credits;
+            let vipPrice = Math.floor(price * 0.4);
+            let isVip = profileData.role === 'vip' && (!profileData.vip_expiry || new Date(profileData.vip_expiry) > new Date());
+            let displayPrice = isVip ? `${vipPrice} (VIP ลด 60%)` : `${price}`;
+            return `<div class="skin-item">
+                        <div class="skin-preview">${getSkinPreview(skin.id)}</div>
+                        <div><strong>${skin.name}</strong> (${skin.mark_type})<br>💰 ${displayPrice}</div>
+                        <button class="buySkinBtn" data-skin-id="${skin.id}">ซื้อ</button>
+                    </div>`;
+        }).join('');
+        document.querySelectorAll('.buySkinBtn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const skinId = btn.dataset.skinId;
+                await purchaseSkin(skinId);
+            });
+        });
+
+        // สกินที่ฉันมี
+        mySkinsDiv.innerHTML = myOwnedSkins.map(skin => {
+            const skinDetail = allSkins.find(s => s.id === skin.skin_id);
+            if (!skinDetail) return '';
+            const isEquippedX = (profileData.selected_skin_x === skin.skin_id);
+            const isEquippedO = (profileData.selected_skin_o === skin.skin_id);
+            return `<div class="skin-item">
+                        <div class="skin-preview">${getSkinPreview(skin.skin_id)}</div>
+                        <div>${skinDetail.name} (${skinDetail.mark_type})</div>
+                        <div>
+                            ${skinDetail.mark_type === 'X' ? `<button class="equipXBtn" data-skin="${skin.skin_id}" ${isEquippedX ? 'disabled' : ''}>${isEquippedX ? 'ติดตั้งแล้ว' : 'ใช้เป็น X'}</button>` : ''}
+                            ${skinDetail.mark_type === 'O' ? `<button class="equipOBtn" data-skin="${skin.skin_id}" ${isEquippedO ? 'disabled' : ''}>${isEquippedO ? 'ติดตั้งแล้ว' : 'ใช้เป็น O'}</button>` : ''}
+                        </div>
+                    </div>`;
+        }).join('');
+        document.querySelectorAll('.equipXBtn').forEach(btn => {
+            btn.addEventListener('click', async () => { await equipSkin(btn.dataset.skin, 'X'); });
+        });
+        document.querySelectorAll('.equipOBtn').forEach(btn => {
+            btn.addEventListener('click', async () => { await equipSkin(btn.dataset.skin, 'O'); });
+        });
+    }
+
+    function getSkinPreview(skinId) {
+        if (skinId === 'gold_x') return '💰 X';
+        if (skinId === 'crystal_o') return '💎 O';
+        return skinId.includes('X') ? '❌' : '⭕';
+    }
+
+    async function purchaseSkin(skinId) {
+        const { data, error } = await supabase.rpc('purchase_skin', { skin_id: skinId });
+        if (error) { addLog(`ซื้อสกินล้มเหลว: ${error.message}`, true); return; }
+        addLog(`ซื้อสกินสำเร็จ! คงเหลือ ${data.credits_left} เครดิต ${data.vip_discount ? '(VIP discount)' : ''}`);
+        await refreshProfile();
+        await loadSkins();
+    }
+
+    async function equipSkin(skinId, markType) {
+        const { error } = await supabase.rpc('equip_skin', { skin_id: skinId, mark_type: markType });
+        if (error) { addLog(`เปลี่ยนสกินล้มเหลว: ${error.message}`, true); return; }
+        addLog(`เปลี่ยนสกิน ${markType} เป็น ${skinId} สำเร็จ`);
+        await refreshProfile();
+        await loadSkins();
+        if (currentRoomId) refreshRoom(); // rerender board ใหม่
+    }
+
+    async function redeemCode() {
+        let code = prompt("ป้อนรหัสเติมเครดิต:");
+        if (!code) return;
+        const { data, error } = await supabase.rpc('redeem_code', { redeem_code: code });
+        if (error) { addLog(` redeem ล้มเหลว: ${error.message}`, true); return; }
+        addLog(` redeem สำเร็จ! ได้รับ ${data.credits} เครดิต`);
+        await refreshProfile();
+    }
+
+    // -------------------- เกม XO (ปรับให้ใช้ board object และสกินเฉพาะตัวเอง) --------------------
+    function renderBoardWithSkins() {
         if (!boardDiv) return;
         boardDiv.innerHTML = '';
         for (let i = 0; i < 9; i++) {
+            const cellData = boardState[i.toString()];
+            const mark = cellData ? cellData.mark : null;
+            const ownerId = cellData ? cellData.owner : null;
+            let displayChar = '';
+            if (mark) {
+                // ตรวจสอบว่า ownerId === currentUser.id หรือไม่? ถ้าใช่ใช้ skin ของ user ตัวเอง ถ้าไม่ใช่ใช้ default
+                let skinId = null;
+                if (ownerId === currentUser.id) {
+                    skinId = (mark === 'X') ? profileData.selected_skin_x : profileData.selected_skin_o;
+                } else {
+                    skinId = (mark === 'X') ? 'default_x' : 'default_o';
+                }
+                displayChar = getSkinPreview(skinId);
+            }
             const cell = document.createElement('div');
             cell.className = 'cell';
             if (!gameActive || !myTurn || winnerInfo !== null) cell.classList.add('disabled-cell');
-            cell.innerText = boardState[i] || '';
+            cell.innerText = displayChar;
             cell.dataset.index = i;
             cell.addEventListener('click', () => {
                 if (!gameActive) { addLog('⛔ เกมยังไม่เริ่ม', true); return; }
                 if (!myTurn) { addLog('❌ ไม่ใช่เทิร์นของคุณ', true); return; }
                 if (winnerInfo) { addLog('🏆 เกมจบแล้ว', true); return; }
-                const idx = parseInt(cell.dataset.index);
-                if (boardState[idx] !== null) { addLog('❗ ช่องถูกใช้แล้ว', true); return; }
-                makeMove(idx);
+                if (boardState[i.toString()]) { addLog('❗ ช่องถูกใช้แล้ว', true); return; }
+                makeMove(i);
             });
             boardDiv.appendChild(cell);
         }
     }
 
-    function updateUIFromRoom(data) {
-        if (!data || !currentRoomId) return;
-        if (data.board && Array.isArray(data.board)) boardState = [...data.board];
-        else if (data.board && typeof data.board === 'object') {
-            try { boardState = Object.values(data.board); } catch(e){ boardState = Array(9).fill(null); }
-        } else boardState = Array(9).fill(null);
-        winnerInfo = data.winner;
-        gameActive = !data.game_over && winnerInfo === null;
-        const turnUserId = data.current_turn_user_id;
+    function updateUIFromRoom(room) {
+        if (!room || !currentRoomId) return;
+        boardState = room.board || {};
+        winnerInfo = room.winner;
+        gameActive = !room.game_over && winnerInfo === null;
+        const turnUserId = room.current_turn_user_id;
         myTurn = (currentUser && turnUserId === currentUser.id) && gameActive && !winnerInfo;
         if (winnerInfo === 'draw') turnSpan.innerText = '🤝 เสมอ!';
         else if (winnerInfo) turnSpan.innerText = `🏆 ชนะ: ${winnerInfo}`;
-        else if (data.game_over) turnSpan.innerText = '⏸️ จบเกม';
+        else if (room.game_over) turnSpan.innerText = '⏸️ จบเกม';
         else {
-            const mark = (turnUserId === data.player_x_id) ? 'X' : (turnUserId === data.player_o_id ? 'O' : '?');
+            const mark = (turnUserId === room.player_x_id) ? 'X' : (turnUserId === room.player_o_id ? 'O' : '?');
             turnSpan.innerHTML = myTurn ? `🔥 เทิร์นคุณ (${mark})` : `⏳ เทิร์น ${mark} รอ...`;
         }
-        renderBoard();
-    }
-
-    function subscribeToRoom(roomId) {
-        if (subscription) supabase.removeChannel(subscription);
-        subscription = supabase
-            .channel(`room-${roomId}`)
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, (payload) => {
-                addLog(`📡 อัปเดตแบบ real-time`);
-                if (payload.new) updateUIFromRoom(payload.new);
-            })
-            .subscribe((status) => { if (status === 'SUBSCRIBED') addLog(`🔔 ติดตามห้อง ${roomId} แล้ว`); });
+        renderBoardWithSkins();
     }
 
     async function refreshRoom() {
@@ -262,18 +424,14 @@
         if (!currentRoomId || !currentUser) return;
         addLog(`📤 ส่งเดินที่ ${pos}...`);
         const { error } = await supabase.rpc('make_move', { room_id: currentRoomId, pos: pos });
-        if (error) {
-            addLog(`🚨 เซิฟเวอร์ปฏิเสธ: ${error.message}`, true);
-            await checkBan();
-            return;
-        }
+        if (error) { addLog(`🚨 เซิฟเวอร์ปฏิเสธ: ${error.message}`, true); await checkBan(); return; }
         addLog(`✅ เดินสำเร็จ`);
         await refreshRoom();
     }
 
     async function checkBan() {
         if (!currentUser) return false;
-        const { data } = await supabase.from('users_public').select('banned').eq('id', currentUser.id).single();
+        const { data } = await supabase.from('profiles').select('banned').eq('id', currentUser.id).single();
         if (data?.banned) {
             setStatus('🚫 คุณถูกแบนอัตโนมัติ (โกงเกิน)', true);
             addLog('💀 ถูกแบนแล้ว', true);
@@ -306,12 +464,23 @@
     }
 
     async function enterRoom(roomId) {
-        gameArea.style.display = 'block';
+        gameAreaDiv.style.display = 'block';
         roomIdSpan.innerText = roomId;
         await refreshRoom();
         subscribeToRoom(roomId);
         await checkBan();
         setStatus(`อยู่ในห้อง ${roomId}`);
+    }
+
+    function subscribeToRoom(roomId) {
+        if (subscription) supabase.removeChannel(subscription);
+        subscription = supabase
+            .channel(`room-${roomId}`)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, (payload) => {
+                addLog(`📡 อัปเดตแบบ real-time`);
+                if (payload.new) updateUIFromRoom(payload.new);
+            })
+            .subscribe((status) => { if (status === 'SUBSCRIBED') addLog(`🔔 ติดตามห้อง ${roomId} แล้ว`); });
     }
 
     async function leaveRoom() {
@@ -320,11 +489,11 @@
         currentPlayerMark = null;
         myTurn = false;
         gameActive = false;
-        boardState = Array(9).fill(null);
+        boardState = {};
         winnerInfo = null;
-        gameArea.style.display = 'none';
+        gameAreaDiv.style.display = 'none';
         addLog(`🚪 ออกจากห้องแล้ว`);
-        renderBoard();
+        renderBoardWithSkins();
     }
 
     async function resetGame() {
@@ -335,48 +504,60 @@
         else { addLog(`♻️ รีเซ็ตสำเร็จ`); await refreshRoom(); }
     }
 
+    // Admin functions
+    async function adminAddCredits() {
+        const targetId = document.getElementById('adminUserId').value.trim();
+        if (!targetId) { addLog("กรุณาใส่ User ID", true); return; }
+        const { error } = await supabase.rpc('admin_add_credits', { target_user_id: targetId, amount: 1000 });
+        if (error) addLog(`เพิ่มเครดิตล้มเหลว: ${error.message}`, true);
+        else addLog(`เพิ่มเครดิต 1000 ให้ ${targetId} สำเร็จ`);
+    }
+    async function adminCreateCode() {
+        const code = document.getElementById('createCodeInput').value.trim();
+        const credits = parseInt(document.getElementById('codeCredits').value);
+        if (!code || isNaN(credits)) { addLog("กรุณากรอกรหัสและจำนวนเครดิต", true); return; }
+        const { error } = await supabase.from('redeem_codes').insert({ code: code, credits: credits, max_uses: 1, created_by: currentUser.id });
+        if (error) addLog(`สร้างโค้ดล้มเหลว: ${error.message}`, true);
+        else addLog(`สร้างโค้ด ${code} มูลค่า ${credits} เครดิต สำเร็จ`);
+    }
+
+    // -------------------- INIT --------------------
     async function init() {
         try {
-            addLog("🚀 เริ่มต้นเชื่อมต่อ Supabase...");
             supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-            addLog("✅ สร้าง client สำเร็จ");
-
-            addLog("🔐 กำลัง login แบบ anonymous...");
             const { data, error } = await supabase.auth.signInAnonymously();
-            if (error) {
-                addLog(`❌ Auth error: ${error.message}`, true);
-                setStatus(`Auth ล้มเหลว: ${error.message}`, true);
-                return;
-            }
+            if (error) throw error;
             currentUser = data.user;
             addLog(`✅ ล็อกอินสำเร็จ UID: ${currentUser.id.slice(0,8)}`);
             setStatus("พร้อมเล่น | TAWAN SHOP");
 
-            addLog("📦 ตรวจสอบ/create user profile...");
             await supabase.rpc('ensure_user_profile', { user_id: currentUser.id });
-            addLog("✅ โปรไฟล์พร้อม");
-
-            renderBoard();
+            await refreshProfile();
+            await loadSkins();
+            renderBoardWithSkins();
             await checkBan();
-            addLog("🎉 ระบบพร้อมใช้งานแล้ว รอสร้าง/เข้าร่วมห้อง");
+
+            // Event listeners
+            createBtn.onclick = async () => {
+                let code = roomInput.value.trim();
+                if (!code) code = "XO" + Math.random().toString(36).substring(2,6).toUpperCase();
+                if (await createRoom(code)) roomInput.value = '';
+            };
+            joinBtn.onclick = async () => {
+                let code = roomInput.value.trim();
+                if (!code) { setStatus("กรอกรหัสห้อง", true); return; }
+                if (await joinRoom(code)) roomInput.value = '';
+            };
+            leaveBtn.onclick = async () => { if (currentRoomId) await leaveRoom(); };
+            resetBtn.onclick = async () => { if (currentRoomId) await resetGame(); };
+            document.getElementById('redeemBtn').onclick = redeemCode;
+            document.getElementById('adminAddCreditsBtn').onclick = adminAddCredits;
+            document.getElementById('createCodeBtn').onclick = adminCreateCode;
         } catch (err) {
             addLog(`💥 init crash: ${err.message}`, true);
             setStatus(`init error: ${err.message}`, true);
         }
     }
-
-    createBtn.onclick = async () => {
-        let code = roomInput.value.trim();
-        if (!code) code = "XO" + Math.random().toString(36).substring(2,6).toUpperCase();
-        if (await createRoom(code)) roomInput.value = '';
-    };
-    joinBtn.onclick = async () => {
-        let code = roomInput.value.trim();
-        if (!code) { setStatus("กรอกรหัสห้อง", true); return; }
-        if (await joinRoom(code)) roomInput.value = '';
-    };
-    leaveBtn.onclick = async () => { if (currentRoomId) await leaveRoom(); };
-    resetBtn.onclick = async () => { if (currentRoomId) await resetGame(); };
 
     init();
 </script>
