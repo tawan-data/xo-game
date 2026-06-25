@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800&display=swap');
+
+body {
+  @apply bg-cyber-navy text-white font-inter;
+}
+
+.glass-card {
+  @apply bg-white/10 backdrop-blur-md border border-white/20 rounded-xl shadow-lg;
+}
+
+.neon-text {
+  text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+}
+
+.animated-grid {
+  background-image: 
+    linear-gradient(rgba(0, 245, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 245, 255, 0.1) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: grid-move 20s linear infinite;
+}
+
+@keyframes grid-move {
+  0% { background-position: 0 0; }
+  100% { background-position: 50px 50px; }
+}
+
+/* Skin styles */
+.skin-classic { filter: none; }
+.skin-neon { filter: drop-shadow(0 0 5px #00F5FF); }
+.skin-fire { animation: fire-flicker 0.5s ease-in-out infinite; }
+.skin-galaxy { background: linear-gradient(45deg, #BF00FF, #00F5FF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.skin-gold { filter: drop-shadow(0 0 5px #FFD700); color: #FFD700 !important; }
+.skin-dragon { animation: dragon-fly 1s ease-in-out infinite; }
+.skin-cyberpunk { animation: glitch 0.3s infinite; }
+.skin-rainbow { background: linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.skin-void { filter: invert(1) drop-shadow(0 0 10px black); }
+.skin-crown { animation: crown-bounce 0.5s ease-in-out infinite; }
+
+@keyframes fire-flicker {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px #FF006E); }
+  50% { transform: scale(1.1); filter: drop-shadow(0 0 20px #FF006E); }
+}
+
+@keyframes dragon-fly {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(5deg); }
+}
+
+@keyframes glitch {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(-2px, -2px); }
+  60% { transform: translate(2px, 2px); }
+  80% { transform: translate(2px, -2px); }
+  100% { transform: translate(0); }
+}
+
+@keyframes crown-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}

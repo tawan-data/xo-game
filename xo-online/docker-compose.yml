@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: xo_db
+    environment:
+      POSTGRES_USER: xo_user
+      POSTGRES_PASSWORD: xo_password_secure_123
+      POSTGRES_DB: xo_database
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - xo_network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: xo_server
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: postgresql://xo_user:xo_password_secure_123@db:5432/xo_database?schema=public
+      JWT_SECRET: super_secret_jwt_key_change_in_prod
+      PORT: 4000
+      NODE_ENV: development
+    depends_on:
+      - db
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    networks:
+      - xo_network
+    command: sh -c "npx prisma migrate dev && npx prisma db seed && npm run dev"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: xo_client
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:4000
+      REACT_APP_SOCKET_URL: http://localhost:4000
+    depends_on:
+      - server
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    networks:
+      - xo_network
+    command: npm run dev
+
+volumes:
+  pgdata:
+
+networks:
+  xo_network:
+    driver: bridge
