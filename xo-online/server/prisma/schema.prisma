@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  GUEST
+  MEMBER
+  VIP
+  VIP_PLUS
+  MODERATOR
+  SR_MODERATOR
+  ADMIN
+  CO_OWNER
+  OWNER
+}
+
+enum TransactionType {
+  WIN
+  LOSS
+  BET
+  DAILY
+  ADMIN_GRANT
+  HOUSE_FEE
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String?
+  role          Role      @default(MEMBER)
+  coins         Int       @default(0)
+  eloRating     Int       @default(1000)
+  wins          Int       @default(0)
+  losses        Int       @default(0)
+  draws         Int       @default(0)
+  isBanned      Boolean   @default(false)
+  banReason     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  gamesAsPlayer1 Game[]   @relation("Player1")
+  gamesAsPlayer2 Game[]   @relation("Player2")
+  gamesWon       Game[]   @relation("Winner")
+  transactions   Transaction[]
+  userSkins      UserSkin[]
+  achievements   UserAchievement[]
+  chatMessages   ChatMessage[]
+  auditLogs      AuditLog[]
+  
+  @@index([username])
+  @@index([role])
+  @@index([eloRating])
+}
+
+model Game {
+  id          Int       @id @default(autoincrement())
+  player1Id   Int
+  player2Id   Int?
+  winnerId    Int?
+  board       Json      @default("[null,null,null,null,null,null,null,null,null]")
+  mode        String    // LOCAL, ONLINE, RANKED, PRIVATE
+  bet         Int       @default(0)
+  status      String    @default("ACTIVE") // ACTIVE, COMPLETED, ABANDONED
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  player1     User      @relation("Player1", fields: [player1Id], references: [id])
+  player2     User?     @relation("Player2", fields: [player2Id], references: [id])
+  winner      User?     @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  
+  @@index([player1Id])
+  @@index([status])
+}
+
+model Transaction {
+  id          Int             @id @default(autoincrement())
+  userId      Int
+  amount      Int
+  type        TransactionType
+  description String
+  createdAt   DateTime        @default(now())
+  
+  user        User            @relation(fields: [userId], references: [id])
+  
+  @@index([userId])
+  @@index([type])
+}
+
+model Skin {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  tier        String    // FREE, VIP, VIP_PLUS, ADMIN, OWNER
+  cssClass    String
+  isAnimated  Boolean   @default(false)
+  price       Int       @default(0)
+  
+  userSkins   UserSkin[]
+  
+  @@index([tier])
+}
+
+model UserSkin {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  skinId      Int
+  equippedX   Boolean   @default(false)
+  equippedO   Boolean   @default(false)
+  unlockedAt  DateTime  @default(now())
+  
+  user        User      @relation(fields: [userId], references: [id])
+  skin        Skin      @relation(fields: [skinId], references: [id])
+  
+  @@unique([userId, skinId])
+  @@index([userId])
+}
+
+model Achievement {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String
+  icon        String
+  
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  achievementId Int
+  unlockedAt    DateTime      @default(now())
+  
+  user          User          @relation(fields: [userId], references: [id])
+  achievement   Achievement   @relation(fields: [achievementId], references: [id])
+  
+  @@unique([userId, achievementId])
+}
+
+model ChatMessage {
+  id        Int       @id @default(autoincrement())
+  roomId    String
+  userId    Int
+  content   String
+  createdAt DateTime  @default(now())
+  
+  user      User      @relation(fields: [userId], references: [id])
+  
+  @@index([roomId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id           Int       @id @default(autoincrement())
+  adminId      Int
+  action       String
+  targetUserId Int?
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+  
+  admin        User      @relation(fields: [adminId], references: [id])
+  
+  @@index([adminId])
+  @@index([createdAt])
+}
